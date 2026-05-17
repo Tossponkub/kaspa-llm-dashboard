@@ -890,16 +890,30 @@
     let searchQuery = '';
     let chartInstances = {};   // store all chart instances by canvas id
 
-    // Research-style monochrome palette (grayscale + minimal accent)
+    // ==========================================================
+    // 🎨 CHART COLOR PALETTE — Edit these hex codes to recolor all charts
+    // ==========================================================
+    //  Current theme: "Forest" 🌲 (KASPA brand — teal + gold)
+    //
+    //  HOW TO CHANGE: Just edit the hex values below, save, then commit + push.
+    //  All 3 charts (Histogram, Per-Question Bar, Metrics Comparison)
+    //  automatically use these colors.
+    //
+    //  Suggested presets:
+    //    Forest 🌲 : primary=#1F6B5F  secondary=#4A9387  tertiary=#B8D4CE  meanLine=#C89968
+    //    Ocean  🌊 : primary=#1E3A5F  secondary=#3B6EA5  tertiary=#A5C4E0  meanLine=#E07856
+    //    Sunset 🌅 : primary=#8B2D2D  secondary=#C84B2E  tertiary=#F4A261  meanLine=#264653
+    //    Mono   ◼️ : primary=#2C333E  secondary=#6B7785  tertiary=#97A3B0  meanLine=#DC2626
+    // ==========================================================
     const RESEARCH_COLORS = {
-      primary:    '#2C333E',     // dark gray-black (main bars)
-      secondary:  '#6B7785',     // medium gray
-      tertiary:   '#97A3B0',     // light gray
-      light:      '#D5DBE2',     // very light gray
-      accent:     '#1F6B5F',     // KASPA teal (subtle accent)
-      meanLine:   '#DC2626',     // red (for mean reference lines)
-      gridLine:   '#E5E9EE',
-      axis:       '#4A5260',
+      primary:    '#1F6B5F',     // 🟢 teal เข้ม — High score (≥4), bar หลัก
+      secondary:  '#4A9387',     // 🟩 teal กลาง — Mid score (3–4)
+      tertiary:   '#B8D4CE',     // 🌿 teal อ่อน — Low score (<3)
+      light:      '#E8F0EE',     // ฟ้าใสมาก — background hint
+      accent:     '#C89968',     // 🟡 gold — accent (KASPA brand)
+      meanLine:   '#C89968',     // 🟡 gold — เส้น mean reference (contrast กับ teal)
+      gridLine:   '#E5E9EE',     // เทาอ่อน — grid lines
+      axis:       '#2C333E',     // เทาเข้ม — axis labels (อ่านง่าย)
     };
 
     // Common Chart.js options for research style
