@@ -2,10 +2,10 @@
 
 > Static dashboard for evaluating a RAG Chatbot built on the KASPA Pharmaceutical Employee Handbook (SD-HR-01). Reads evaluation results directly from a public Google Sheet via the gviz CSV endpoint — no server, no auth, just open the page.
 
-[![Tests](https://github.com/kaspapharmait/kaspa-llm-dashboard/actions/workflows/test.yml/badge.svg)](https://github.com/kaspapharmait/kaspa-llm-dashboard/actions/workflows/test.yml)
-[![Deploy](https://github.com/kaspapharmait/kaspa-llm-dashboard/actions/workflows/deploy.yml/badge.svg)](https://github.com/kaspapharmait/kaspa-llm-dashboard/actions/workflows/deploy.yml)
+[![Tests](https://github.com/Tossponkub/kaspa-llm-dashboard/actions/workflows/test.yml/badge.svg)](https://github.com/Tossponkub/kaspa-llm-dashboard/actions/workflows/test.yml)
+[![Deploy](https://github.com/Tossponkub/kaspa-llm-dashboard/actions/workflows/deploy.yml/badge.svg)](https://github.com/Tossponkub/kaspa-llm-dashboard/actions/workflows/deploy.yml)
 
-Live: https://kaspapharmait.github.io/kaspa-llm-dashboard/
+Live: https://tossponkub.github.io/kaspa-llm-dashboard/
 
 ---
 
@@ -58,7 +58,7 @@ This means the Sheet **must be shared as "Anyone with the link → Viewer"** for
 
 ```bash
 # Clone
-git clone https://github.com/kaspapharmait/kaspa-llm-dashboard.git
+git clone https://github.com/Tossponkub/kaspa-llm-dashboard.git
 cd kaspa-llm-dashboard
 
 # Serve (Python built-in HTTP server — avoids file:// CORS issues with Google Sheet)

@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "KASPA RAG Chatbot — LLM Evaluation Dashboard (Path A: reads Google Sheet via gviz)",
-  "homepage": "https://kaspapharmait.github.io/kaspa-llm-dashboard/",
+  "homepage": "https://tossponkub.github.io/kaspa-llm-dashboard/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kaspapharmait/kaspa-llm-dashboard.git"
+    "url": "https://github.com/Tossponkub/kaspa-llm-dashboard.git"
   },
   "license": "MIT",
   "scripts": {
