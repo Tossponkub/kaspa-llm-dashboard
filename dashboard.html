@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASPA LLM Performance Dashboard</title>
+
+  <!-- Security: Content Security Policy -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src https://fonts.gstatic.com;
+    img-src 'self' data:;
+    connect-src 'self' https://docs.google.com https://*.googleusercontent.com;
+    frame-ancestors 'none';
+    base-uri 'self';
+    form-action 'self';
+  ">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!--
+    Chart.js for visualizations.
+    SRI (Subresource Integrity) hash: regenerate with `npm run generate-sri`.
+    Currently omitted because the hash must be computed from the actual CDN
+    response. See scripts/generate-sri.sh for the command.
+  -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"></script>
+
+  <style>
+    /* ============= Design Tokens ============= */
+    :root {
+      /* KASPA Brand */
+      --kaspa-teal:        #1F6B5F;
+      --kaspa-teal-dark:   #155049;
+      --kaspa-teal-light:  #4A9387;
+      --kaspa-gold:        #C89968;
+      --kaspa-gold-light:  #E5C896;
+
+      /* Neutral palette (Stripe-like) */
+      --gray-50:   #FAFBFC;
+      --gray-100:  #F4F6F8;
+      --gray-200:  #E5E9EE;
+      --gray-300:  #D5DBE2;
+      --gray-400:  #97A3B0;
+      --gray-500:  #6B7785;
+      --gray-600:  #4A5260;
+      --gray-700:  #2C333E;
+      --gray-800:  #1A1F2A;
+
+      /* Semantic */
+      --success:   #16A34A;
+      --success-bg: #DCFCE7;
+      --warning:   #D97706;
+      --warning-bg: #FEF3C7;
+      --danger:    #DC2626;
+      --danger-bg: #FEE2E2;
+      --info:      #2563EB;
+      --info-bg:   #DBEAFE;
+
+      /* Shadows (subtle, layered) */
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 2px 4px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 12px 30px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.05);
+
+      /* Spacing scale (4px base) */
+      --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px;
+      --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', 'Sarabun', 'TH Sarabun New', system-ui, -apple-system, sans-serif;
+      color: var(--gray-700);
+      background: var(--gray-50);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Thai text uses Sarabun for better rendering */
+    [lang="th"], .th-text { font-family: 'Sarabun', 'TH Sarabun New', sans-serif; }
+
+    /* ============= Layout ============= */
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: var(--sp-6);
+    }
+
+    @media (max-width: 768px) {
+      .app { padding: var(--sp-4); }
+    }
+
+    /* ============= Topbar ============= */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding: var(--sp-4) var(--sp-6);
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: var(--sp-5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topbar::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg,
+        transparent, var(--kaspa-gold) 30%, var(--kaspa-gold-light) 50%,
+        var(--kaspa-gold) 70%, transparent);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-3);
+      min-width: 0;
+    }
+
+    .brand-logo {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, var(--kaspa-teal), var(--kaspa-teal-dark));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 20px;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(31, 107, 95, 0.25);
+      position: relative;
+    }
+
+    .brand-logo::after {
+      content: "";
+      position: absolute;
+      width: 10px; height: 10px;
+      background: var(--kaspa-gold);
+      border-radius: 50%;
+      bottom: -2px; right: -2px;
+      box-shadow: 0 2px 4px rgba(200, 153, 104, 0.4);
+    }
+
+    .brand-text { min-width: 0; }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gray-800);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-text p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--gray-500);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-shrink: 0;
+    }
+
+    /* ============= Buttons ============= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: 1px solid transparent;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--kaspa-teal);
+      color: white;
+    }
+    .btn-primary:hover {
+      background: var(--kaspa-teal-dark);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-secondary {
+      background: white;
+      color: var(--gray-700);
+      border-color: var(--gray-200);
+    }
+    .btn-secondary:hover {
+      background: var(--gray-50);
+      border-color: var(--gray-300);
+    }
+
+    .btn-icon { padding: 8px 10px; }
+
+    /* ============= Status Strip ============= */
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-6);
+      padding: var(--sp-3) var(--sp-5);
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      margin-bottom: var(--sp-5);
+      box-shadow: var(--shadow-xs);
+      flex-wrap: wrap;
+    }
+
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--gray-500);
+    }
+
+    .status-item strong {
+      color: var(--gray-800);
+      font-weight: 600;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+    }
+    .status-dot.error { background: var(--danger); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
+    .status-dot.loading { background: var(--warning); box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.15); animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ============= Card ============= */
+    .card {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: var(--sp-5);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-4);
+      padding: var(--sp-4) var(--sp-5);
+      border-bottom: 1px solid var(--gray-200);
+      background: var(--gray-50);
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray-800);
+    }
+
+    .card-title-icon {
+      width: 24px;
+      height: 24px;
+      background: rgba(31, 107, 95, 0.1);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .card-body { padding: var(--sp-5); }
+
+    /* ============= Toolbar (Search + Columns) ============= */
+    .toolbar {
+      display: flex;
+      gap: var(--sp-3);
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      min-width: 240px;
+      max-width: 360px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-family: inherit;
+      background: white;
+      color: var(--gray-700);
+      transition: all 0.15s;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--kaspa-teal);
+      box-shadow: 0 0 0 3px rgba(31, 107, 95, 0.1);
+    }
+
+    .search-box::before {
+      content: "🔍";
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      opacity: 0.5;
+    }
+
+    /* ============= Columns Dropdown ============= */
+    .columns-dropdown {
+      position: relative;
+    }
+
+    .columns-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      right: 0;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
+      min-width: 240px;
+      max-height: 360px;
+      overflow-y: auto;
+      z-index: 100;
+    }
+
+    .columns-menu.open { display: block; }
+
+    .col-menu-header {
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--gray-200);
+      background: var(--gray-50);
+    }
+
+    .col-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: background 0.1s;
+      font-size: 13px;
+    }
+
+    .col-item:hover { background: var(--gray-50); }
+
+    .col-item input[type="checkbox"] {
+      accent-color: var(--kaspa-teal);
+      cursor: pointer;
+    }
+
+    .col-count-badge {
+      background: var(--kaspa-teal);
+      color: white;
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    /* ============= Table ============= */
+    .table-wrapper {
+      overflow: auto;
+      max-height: 640px;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--gray-50);
+      color: var(--gray-600);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--gray-200);
+      white-space: nowrap;
+      z-index: 10;
+    }
+
+    tbody tr {
+      transition: background 0.1s;
+    }
+
+    tbody tr:hover { background: var(--gray-50); }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-700);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* ID cell */
+    .cell-id {
+      font-weight: 700;
+      color: var(--gray-800);
+      font-variant-numeric: tabular-nums;
+      width: 40px;
+    }
+
+    /* Text cell with truncation */
+    .cell-text {
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: help;
+    }
+
+    .cell-text-th {
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    /* Score badge (pill style) */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .badge-high {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+    .badge-medium {
+      background: var(--warning-bg);
+      color: var(--warning);
+    }
+    .badge-low {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    /* Numeric cells */
+    .cell-num {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--gray-600);
+    }
+
+    /* Model column */
+    .cell-model {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      background: var(--info-bg);
+      color: var(--info);
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: 'Inter', monospace;
+    }
+
+    /* ============= States ============= */
+    .state {
+      text-align: center;
+      padding: 80px 24px;
+      color: var(--gray-500);
+    }
+
+    .state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .state-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-700);
+      margin: 0 0 6px;
+    }
+
+    .state-desc {
+      font-size: 13px;
+      color: var(--gray-500);
+      max-width: 480px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .state-error { background: var(--danger-bg); border: 1px solid #FECACA; border-radius: var(--radius-md); margin: var(--sp-4); padding: var(--sp-6); }
+    .state-error .state-title { color: var(--danger); }
+
+    .state-error code {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 6px 10px;
+      background: white;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      color: var(--gray-700);
+      word-break: break-all;
+    }
+
+    /* ============= Footer ============= */
+    .footer {
+      text-align: center;
+      padding: var(--sp-6);
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    .footer-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: 999px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* ============= Result summary ============= */
+    .result-summary {
+      padding: 10px 16px;
+      font-size: 12.5px;
+      color: var(--gray-500);
+      background: var(--gray-50);
+      border-top: 1px solid var(--gray-200);
+    }
+
+    .result-summary strong { color: var(--gray-700); }
+
+    /* ============= Subtle animations ============= */
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card { animation: slideIn 0.3s ease-out; }
+
+    /* ============= Chart Tabs ============= */
+    .chart-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--gray-100);
+      padding: 4px;
+      border-radius: var(--radius-md);
+    }
+
+    .chart-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      border: none;
+      background: transparent;
+      color: var(--gray-500);
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .chart-tab:hover {
+      color: var(--gray-700);
+      background: white;
+    }
+
+    .chart-tab.active {
+      background: white;
+      color: var(--kaspa-teal);
+      box-shadow: var(--shadow-xs);
+    }
+
+    /* ============= Chart Grid Layout ============= */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--sp-5);
+      margin-bottom: var(--sp-5);
+    }
+
+    .charts-grid .full-width {
+      grid-column: 1 / -1;
+    }
+
+    @media (max-width: 980px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ============= Chart Container (Research Style) ============= */
+    .chart-container {
+      position: relative;
+      height: 360px;
+      padding: var(--sp-4);
+      background: white;
+    }
+
+    .chart-container.tall {
+      height: 480px;
+    }
+
+    .figure-caption {
+      padding: var(--sp-4) var(--sp-5);
+      background: white;
+      border-top: 1px solid var(--gray-200);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--gray-700);
+    }
+
+    .figure-caption .fig-label {
+      font-weight: 700;
+      color: var(--gray-800);
+      letter-spacing: 0.01em;
+    }
+
+    .figure-caption .stat-block {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 6px 12px;
+      background: var(--gray-50);
+      border-left: 3px solid var(--gray-700);
+      font-family: 'Inter', 'Consolas', monospace;
+      font-size: 11.5px;
+      color: var(--gray-700);
+    }
+
+    .stat-block strong {
+      color: var(--gray-800);
+      font-weight: 700;
+    }
+
+    .stat-sep {
+      color: var(--gray-300);
+      margin: 0 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <!-- ============= TOPBAR ============= -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-logo">K</div>
+        <div class="brand-text">
+          <h1>KASPA LLM Performance Dashboard</h1>
+          <p class="th-text">วิเคราะห์ประสิทธิภาพ AI Chatbot ระบบ RAG · SD-HR-01</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" onclick="window.print()" title="Export PDF">
+          <span>📄</span> Export
+        </button>
+        <button class="btn btn-primary" onclick="loadData()" title="Refresh">
+          <span id="refreshIcon">🔄</span> Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- ============= STATUS STRIP ============= -->
+    <div class="status-strip">
+      <div class="status-item">
+        <span id="statusDot" class="status-dot loading"></span>
+        <span id="statusText" class="th-text">กำลังโหลดข้อมูล...</span>
+      </div>
+      <div class="status-item">
+        Records <strong id="totalRecords">—</strong>
+      </div>
+      <div class="status-item">
+        Columns <strong id="totalColumns">—</strong>
+      </div>
+      <div class="status-item">
+        Last Updated <strong id="lastUpdated">—</strong>
+      </div>
+    </div>
+
+    <!-- ============= VISUALIZATIONS GRID ============= -->
+    <div class="charts-grid">
+
+      <!-- Histogram -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-title-icon">📊</span>
+            <span>Score Distribution</span>
+          </div>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div class="chart-container">
+            <canvas id="chartHistogram"></canvas>
+          </div>
+        </div>
+        <div class="figure-caption" id="captionHistogram">
+          <span class="th-text">⏳ กำลังโหลด...</span>
+        </div>
+      </div>
+
+      <!-- Metrics Comparison -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-title-icon">📉</span>
+            <span>Metrics Comparison</span>
+          </div>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div class="chart-container">
+            <canvas id="chartErrorBar"></canvas>
+          </div>
+        </div>
+        <div class="figure-caption" id="captionErrorBar">
+          <span class="th-text">⏳ กำลังโหลด...</span>
+        </div>
+      </div>
+
+      <!-- Per-Question (full width) -->
+      <div class="card full-width">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-title-icon">📈</span>
+            <span>Per-Question Performance</span>
+          </div>
+        </div>
+        <div class="card-body" style="padding: 0;">
+          <div class="chart-container tall">
+            <canvas id="chartBar"></canvas>
+          </div>
+        </div>
+        <div class="figure-caption" id="captionBar">
+          <span class="th-text">⏳ กำลังโหลด...</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ============= DATA CARD ============= -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="card-title-icon">📊</span>
+          <span>Evaluation Results</span>
+        </div>
+        <div class="toolbar">
+          <div class="search-box">
+            <input
+              type="text"
+              id="searchInput"
+              placeholder="ค้นหาคำถาม / คำตอบ / comment..."
+              oninput="filterTable()"
+            />
+          </div>
+          <div class="columns-dropdown">
+            <button class="btn btn-secondary" onclick="toggleColumnsMenu()">
+              <span>⚙️</span>
+              Columns
+              <span class="col-count-badge" id="colCount">—</span>
+            </button>
+            <div class="columns-menu" id="columnsMenu">
+              <div class="col-menu-header">เลือก Columns ที่จะแสดง</div>
+              <div id="columnsList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="dataContainer">
+        <div class="state">
+          <div class="state-icon">⏳</div>
+          <p class="state-title th-text">กำลังเชื่อมต่อ Google Sheet</p>
+          <p class="state-desc th-text">โปรดรอสักครู่...</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span class="footer-meta">
+        <span>🤖</span>
+        <span>KASPA LLM Performance Dashboard</span>
+        <span style="color: var(--gray-300);">·</span>
+        <span>v0.3</span>
+      </span>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================================
+    // CONFIG
+    // ==========================================================
+    const SHEET_ID   = '1hGK6cxoouNlbSbEHQU6LKx_xtfzGHbfw4lX1JdA4Qck';
+    const SHEET_NAME = 'ชีต1';
+
+    const PRIORITY_COLUMNS = [
+      'id', 'question', 'expected_answer', 'Model_answer', 'model',
+      'relevance', 'accuracy', 'completeness', 'groundedness', 'overall_score',
+      'comment', 'latency_s', 'cost_thb', 'cost_usd',
+      'prompt_tokens', 'completion_tokens', 'total_tokens'
+    ];
+
+    const HIDDEN_BY_DEFAULT = ['sources', 'retrieved_contexts', 'context', 'httpBodyString'];
+    const SCORE_COLUMNS = ['relevance', 'accuracy', 'completeness', 'groundedness', 'overall_score'];
+    const NUMERIC_COLUMNS = ['prompt_tokens', 'completion_tokens', 'total_tokens', 'cost_usd', 'cost_thb', 'latency_s'];
+    const TEXT_COLUMNS_TH = ['question', 'expected_answer', 'Model_answer', 'comment'];
+
+    let allData = [];
+    let allHeaders = [];
+    let visibleColumns = [];
+    let searchQuery = '';
+    let chartInstances = {};   // store all chart instances by canvas id
+
+    // Research-style monochrome palette (grayscale + minimal accent)
+    const RESEARCH_COLORS = {
+      primary:    '#2C333E',     // dark gray-black (main bars)
+      secondary:  '#6B7785',     // medium gray
+      tertiary:   '#97A3B0',     // light gray
+      light:      '#D5DBE2',     // very light gray
+      accent:     '#1F6B5F',     // KASPA teal (subtle accent)
+      meanLine:   '#DC2626',     // red (for mean reference lines)
+      gridLine:   '#E5E9EE',
+      axis:       '#4A5260',
+    };
+
+    // Common Chart.js options for research style
+    function researchChartOptions() {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        font: { family: 'Georgia, "Times New Roman", serif' },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              font: { family: 'Inter, sans-serif', size: 12 },
+              color: RESEARCH_COLORS.axis,
+              boxWidth: 14,
+              boxHeight: 14,
+              padding: 12
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(44, 51, 62, 0.95)',
+            titleFont: { family: 'Inter', size: 13, weight: 'bold' },
+            bodyFont: { family: 'Inter', size: 12 },
+            padding: 10,
+            cornerRadius: 4,
+            displayColors: true
+          }
+        }
+      };
+    }
+
+    function researchAxisOptions(titleText, isX = true) {
+      return {
+        title: {
+          display: true,
+          text: titleText,
+          font: { family: 'Georgia, serif', size: 13, weight: '600', style: 'italic' },
+          color: RESEARCH_COLORS.axis,
+          padding: { top: 10, bottom: 8 }
+        },
+        grid: {
+          color: RESEARCH_COLORS.gridLine,
+          drawBorder: true,
+          borderColor: RESEARCH_COLORS.axis,
+          tickColor: RESEARCH_COLORS.axis
+        },
+        ticks: {
+          font: { family: 'Inter, sans-serif', size: 11 },
+          color: RESEARCH_COLORS.axis
+        },
+        border: { color: RESEARCH_COLORS.axis, width: 1.5 }
+      };
+    }
+
+    // ==========================================================
+    // Sheet URL & CSV Parser (same as before)
+    // ==========================================================
+    function getSheetCsvUrl() {
+      return `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}`;
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], current = '', inQuotes = false, i = 0;
+      while (i < text.length) {
+        const c = text[i], n = text[i + 1];
+        if (c === '"') {
+          if (inQuotes && n === '"') { current += '"'; i += 2; continue; }
+          inQuotes = !inQuotes; i++; continue;
+        }
+        if (c === ',' && !inQuotes) { row.push(current); current = ''; i++; continue; }
+        if ((c === '\n' || c === '\r') && !inQuotes) {
+          if (c === '\r' && n === '\n') i++;
+          if (current !== '' || row.length > 0) { row.push(current); rows.push(row); row = []; current = ''; }
+          i++; continue;
+        }
+        current += c; i++;
+      }
+      if (current !== '' || row.length > 0) { row.push(current); rows.push(row); }
+      if (rows.length === 0) return { headers: [], data: [] };
+      const headers = rows[0].map(h => h.trim());
+      const data = rows.slice(1).map(r => {
+        const o = {};
+        headers.forEach((h, idx) => o[h] = (r[idx] || '').trim());
+        return o;
+      });
+      return { headers, data };
+    }
+
+    // ==========================================================
+    // Column ordering & helpers
+    // ==========================================================
+    function orderColumns(headers) {
+      const found = [];
+      PRIORITY_COLUMNS.forEach(p => {
+        const match = headers.find(h => h.toLowerCase() === p.toLowerCase());
+        if (match && !found.includes(match)) found.push(match);
+      });
+      const rest = headers.filter(h =>
+        !found.includes(h) &&
+        !HIDDEN_BY_DEFAULT.some(c => c.toLowerCase() === h.toLowerCase())
+      );
+      return [...found, ...rest];
+    }
+
+    function getScoreClass(value) {
+      const num = parseFloat(value);
+      if (isNaN(num)) return '';
+      if (num >= 4) return 'badge-high';
+      if (num >= 3) return 'badge-medium';
+      return 'badge-low';
+    }
+
+    function fmtNum(value, decimals = null) {
+      const num = parseFloat(value);
+      if (isNaN(num)) return value || '—';
+      if (decimals !== null) return num.toFixed(decimals);
+      if (num < 0.01 && num > 0) return num.toFixed(6);
+      if (num < 1) return num.toFixed(4);
+      if (num < 100) return num.toFixed(2);
+      return num.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    }
+
+    function fmtCell(headerLower, value, headerOriginal) {
+      if (!value || value === '') return '<span style="color:var(--gray-300);">—</span>';
+
+      // ID
+      if (headerLower === 'id') return `<span class="cell-id">${value}</span>`;
+
+      // Score
+      if (SCORE_COLUMNS.includes(headerLower)) {
+        const cls = getScoreClass(value);
+        const num = parseFloat(value);
+        const display = isNaN(num) ? value : num.toFixed(1);
+        return `<span class="badge ${cls}">${display}</span>`;
+      }
+
+      // Model
+      if (headerLower === 'model') {
+        return `<span class="cell-model">${value}</span>`;
+      }
+
+      // Numeric columns
+      if (NUMERIC_COLUMNS.includes(headerLower)) {
+        let formatted = value;
+        if (headerLower === 'cost_usd') formatted = '$' + fmtNum(value);
+        else if (headerLower === 'cost_thb') formatted = '฿' + fmtNum(value, 4);
+        else if (headerLower === 'latency_s') formatted = fmtNum(value, 2) + 's';
+        else formatted = fmtNum(value);
+        return `<span class="cell-num">${formatted}</span>`;
+      }
+
+      // Long text columns (Thai)
+      if (TEXT_COLUMNS_TH.includes(headerOriginal)) {
+        const display = value.length > 80 ? value.slice(0, 80) + '…' : value;
+        const escaped = value.replace(/"/g, '&quot;').replace(/\n/g, ' ');
+        return `<div class="cell-text cell-text-th" title="${escaped}">${display}</div>`;
+      }
+
+      // Default
+      const display = value.length > 60 ? value.slice(0, 60) + '…' : value;
+      const escaped = value.replace(/"/g, '&quot;').replace(/\n/g, ' ');
+      return value.length > 60
+        ? `<div class="cell-text" title="${escaped}">${display}</div>`
+        : value;
+    }
+
+    // ==========================================================
+    // Columns Dropdown
+    // ==========================================================
+    function toggleColumnsMenu() {
+      const menu = document.getElementById('columnsMenu');
+      menu.classList.toggle('open');
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.columns-dropdown')) {
+        document.getElementById('columnsMenu')?.classList.remove('open');
+      }
+    });
+
+    function renderColumnsList() {
+      const list = document.getElementById('columnsList');
+      list.innerHTML = '';
+      allHeaders.forEach(h => {
+        const item = document.createElement('label');
+        item.className = 'col-item';
+        const checked = visibleColumns.includes(h) ? 'checked' : '';
+        item.innerHTML = `
+          <input type="checkbox" ${checked} data-col="${h}" onchange="toggleColumn('${h.replace(/'/g, "\\'")}')" />
+          <span>${h}</span>
+        `;
+        list.appendChild(item);
+      });
+      document.getElementById('colCount').textContent = visibleColumns.length;
+    }
+
+    function toggleColumn(col) {
+      if (visibleColumns.includes(col)) {
+        visibleColumns = visibleColumns.filter(c => c !== col);
+      } else {
+        // Insert preserving order from allHeaders
+        visibleColumns.push(col);
+        visibleColumns.sort((a, b) => allHeaders.indexOf(a) - allHeaders.indexOf(b));
+      }
+      renderColumnsList();
+      renderTable();
+    }
+
+    // ==========================================================
+    // Filter / Search
+    // ==========================================================
+    function filterTable() {
+      searchQuery = document.getElementById('searchInput').value.toLowerCase().trim();
+      renderTable();
+    }
+
+    function getFilteredData() {
+      if (!searchQuery) return allData;
+      return allData.filter(row =>
+        Object.values(row).some(v =>
+          (v || '').toString().toLowerCase().includes(searchQuery)
+        )
+      );
+    }
+
+    // ==========================================================
+    // Render Table
+    // ==========================================================
+    function renderTable() {
+      const data = getFilteredData();
+
+      if (data.length === 0) {
+        document.getElementById('dataContainer').innerHTML = `
+          <div class="state">
+            <div class="state-icon">🔍</div>
+            <p class="state-title th-text">ไม่พบข้อมูล</p>
+            <p class="state-desc th-text">
+              ${searchQuery ? `ไม่พบรายการที่ตรงกับ "<strong>${searchQuery}</strong>"` : 'Sheet ยังไม่มีข้อมูล'}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      const cols = visibleColumns.length > 0 ? visibleColumns : orderColumns(allHeaders);
+
+      let html = '<div class="table-wrapper"><table><thead><tr>';
+      cols.forEach(h => html += `<th>${h}</th>`);
+      html += '</tr></thead><tbody>';
+
+      data.forEach(row => {
+        html += '<tr>';
+        cols.forEach(h => {
+          const value = row[h] || '';
+          html += `<td>${fmtCell(h.toLowerCase(), value, h)}</td>`;
+        });
+        html += '</tr>';
+      });
+
+      html += '</tbody></table></div>';
+      html += `<div class="result-summary">
+        แสดง <strong>${data.length}</strong> จาก <strong>${allData.length}</strong> แถว
+        ${searchQuery ? `· ค้นหา: "<strong>${searchQuery}</strong>"` : ''}
+        · <strong>${cols.length}</strong>/<strong>${allHeaders.length}</strong> คอลัมน์
+      </div>`;
+
+      document.getElementById('dataContainer').innerHTML = html;
+    }
+
+    // ==========================================================
+    // Charts — Helper utilities
+    // ==========================================================
+    function findColumn(name) {
+      // Find column name case-insensitively
+      return allHeaders.find(h => h.toLowerCase() === name.toLowerCase());
+    }
+
+    function getColumnValues(name) {
+      const col = findColumn(name);
+      if (!col) return [];
+      return allData.map(r => parseFloat(r[col])).filter(v => !isNaN(v));
+    }
+
+    function average(arr) {
+      if (arr.length === 0) return 0;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function stdDev(arr) {
+      if (arr.length === 0) return 0;
+      const mean = average(arr);
+      const variance = arr.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / arr.length;
+      return Math.sqrt(variance);
+    }
+
+    function median(arr) {
+      if (arr.length === 0) return 0;
+      const sorted = [...arr].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
+    }
+
+    // ==========================================================
+    // Render all charts at once
+    // ==========================================================
+    function renderAllCharts() {
+      // Destroy all existing charts
+      Object.values(chartInstances).forEach(c => { if (c) c.destroy(); });
+      chartInstances = {};
+
+      if (allData.length === 0) return;
+
+      renderHistogramChart();
+      renderBarChart();
+      renderErrorBarChart();
+    }
+
+    // ==========================================================
+    // 1) HISTOGRAM — Score Distribution (Research Style)
+    // ==========================================================
+    function renderHistogramChart() {
+      const scoreCol = findColumn('overall_score');
+      if (!scoreCol) { setFigureCaption('captionHistogram', 'Figure 1', 'Score Distribution', 'ไม่พบ column "overall_score"'); return; }
+
+      const scores = allData.map(r => parseFloat(r[scoreCol])).filter(v => !isNaN(v));
+      if (scores.length === 0) { setFigureCaption('captionHistogram', 'Figure 1', 'Score Distribution', 'ไม่มีข้อมูลคะแนน'); return; }
+
+      // Bin into 0.5 intervals: 0-0.5, 0.5-1, ..., 4.5-5
+      const bins = [0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0];
+      const labels = [];
+      const counts = [];
+      for (let i = 0; i < bins.length - 1; i++) {
+        labels.push(`${bins[i].toFixed(1)}–${bins[i+1].toFixed(1)}`);
+        const c = scores.filter(s => s >= bins[i] && (i === bins.length - 2 ? s <= bins[i+1] : s < bins[i+1])).length;
+        counts.push(c);
+      }
+
+      const mean = average(scores);
+      const sd = stdDev(scores);
+      const med = median(scores);
+      const minS = Math.min(...scores);
+      const maxS = Math.max(...scores);
+      const n = scores.length;
+
+      const ctx = document.getElementById('chartHistogram').getContext('2d');
+      chartInstances.histogram = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Frequency (count)',
+              data: counts,
+              backgroundColor: RESEARCH_COLORS.primary,
+              borderColor: RESEARCH_COLORS.primary,
+              borderWidth: 1,
+              borderSkipped: false,
+              categoryPercentage: 0.95,
+              barPercentage: 0.98,
+              hoverBackgroundColor: RESEARCH_COLORS.secondary
+            }
+          ]
+        },
+        options: {
+          ...researchChartOptions(),
+          scales: {
+            x: {
+              ...researchAxisOptions('Overall Score (Bin)'),
+              grid: { display: false }
+            },
+            y: {
+              ...researchAxisOptions('Frequency', false),
+              beginAtZero: true,
+              ticks: { ...researchAxisOptions('Frequency').ticks, stepSize: 1 }
+            }
+          },
+          plugins: {
+            ...researchChartOptions().plugins,
+            legend: { display: false },
+            annotation: {}
+          }
+        },
+        plugins: [{
+          id: 'meanLine',
+          afterDraw: (chart) => {
+            const { ctx, scales: { x, y }, chartArea } = chart;
+            // Find x position for mean (mean is e.g. 4.2 → falls in bin starting at 4.0)
+            const binStart = Math.floor(mean * 2) / 2; // round down to 0.5
+            const binIndex = bins.indexOf(binStart);
+            if (binIndex < 0 || binIndex >= bins.length - 1) return;
+            const binFraction = (mean - binStart) / 0.5;
+            const xPos = x.getPixelForValue(binIndex) + (x.getPixelForValue(1) - x.getPixelForValue(0)) * (binFraction - 0.5);
+
+            ctx.save();
+            ctx.strokeStyle = RESEARCH_COLORS.meanLine;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(xPos, chartArea.top);
+            ctx.lineTo(xPos, chartArea.bottom);
+            ctx.stroke();
+
+            // Label
+            ctx.fillStyle = RESEARCH_COLORS.meanLine;
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillText(`x̄ = ${mean.toFixed(2)}`, xPos + 6, chartArea.top + 14);
+            ctx.restore();
+          }
+        }]
+      });
+
+      setFigureCaption(
+        'captionHistogram',
+        'Figure 1',
+        'Distribution of overall LLM evaluation scores across all evaluated questions.',
+        statBlock([
+          ['n', n],
+          ['Mean (x̄)', mean.toFixed(2)],
+          ['SD (σ)', sd.toFixed(2)],
+          ['Median', med.toFixed(2)],
+          ['Range', `${minS.toFixed(1)} – ${maxS.toFixed(1)}`]
+        ])
+      );
+    }
+
+    // Alias for legacy callers
+    function renderPieChart()   { renderHistogramChart(); }
+    function renderGanttChart() { renderBarChart(); }
+    function renderRadarChart() { renderErrorBarChart(); }
+
+    // ==========================================================
+    // 2) BAR CHART — Per-Question Performance (Research Style)
+    // ==========================================================
+    function renderBarChart() {
+      const scoreCol = findColumn('overall_score');
+      const idCol    = findColumn('id');
+      const qCol     = findColumn('question');
+      if (!scoreCol) {
+        setFigureCaption('captionBar', 'Figure 2', 'Per-Question Performance', 'ไม่พบ column "overall_score"');
+        return;
+      }
+
+      const items = allData
+        .map(r => ({
+          id: r[idCol] || '?',
+          question: (r[qCol] || '').slice(0, 60),
+          score: parseFloat(r[scoreCol])
+        }))
+        .filter(i => !isNaN(i.score));
+
+      const labels = items.map(i => `Q${i.id}`);
+      const scores = items.map(i => i.score);
+      const questions = items.map(i => i.question);
+      const mean = average(scores);
+      const sd = stdDev(scores);
+
+      // Grayscale by score level — research style (no rainbow colors)
+      const colors = scores.map(s => {
+        if (s >= 4) return RESEARCH_COLORS.primary;     // black
+        if (s >= 3) return RESEARCH_COLORS.secondary;   // gray
+        return RESEARCH_COLORS.tertiary;                 // light gray (poor)
+      });
+
+      const ctx = document.getElementById('chartBar').getContext('2d');
+      chartInstances.bar = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Overall Score',
+            data: scores,
+            backgroundColor: colors,
+            borderColor: RESEARCH_COLORS.primary,
+            borderWidth: 1,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          ...researchChartOptions(),
+          scales: {
+            x: { ...researchAxisOptions('Question ID'), grid: { display: false } },
+            y: {
+              ...researchAxisOptions('Overall Score', false),
+              min: 0, max: 5,
+              ticks: { ...researchAxisOptions('').ticks, stepSize: 1 }
+            }
+          },
+          plugins: {
+            ...researchChartOptions().plugins,
+            legend: { display: false },
+            tooltip: {
+              ...researchChartOptions().plugins.tooltip,
+              callbacks: {
+                title: (ctxArr) => `Q${items[ctxArr[0].dataIndex].id}`,
+                label: (ctx) => [
+                  `Score: ${ctx.parsed.y.toFixed(2)} / 5`,
+                  `Question: ${questions[ctx.dataIndex]}…`
+                ]
+              }
+            }
+          }
+        },
+        plugins: [{
+          id: 'meanLineH',
+          afterDraw: (chart) => {
+            const { ctx, scales: { y }, chartArea } = chart;
+            const yPos = y.getPixelForValue(mean);
+            ctx.save();
+            ctx.strokeStyle = RESEARCH_COLORS.meanLine;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(chartArea.left, yPos);
+            ctx.lineTo(chartArea.right, yPos);
+            ctx.stroke();
+            ctx.fillStyle = RESEARCH_COLORS.meanLine;
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillText(`x̄ = ${mean.toFixed(2)}`, chartArea.right - 70, yPos - 5);
+            ctx.restore();
+          }
+        }]
+      });
+
+      const high = scores.filter(s => s >= 4).length;
+      const med  = scores.filter(s => s >= 3 && s < 4).length;
+      const low  = scores.filter(s => s < 3).length;
+
+      setFigureCaption(
+        'captionBar',
+        'Figure 2',
+        'Per-question overall scores. The dashed red line represents the sample mean (x̄). Grayscale shading indicates score tier: dark = high (≥4), medium = mid (3–4), light = low (<3).',
+        statBlock([
+          ['n', items.length],
+          ['Mean', mean.toFixed(2)],
+          ['SD', sd.toFixed(2)],
+          ['High (≥4)', high],
+          ['Mid (3–4)', med],
+          ['Low (<3)', low]
+        ])
+      );
+    }
+
+    // ==========================================================
+    // 3) ERROR BAR CHART — Metrics Comparison (Research Style)
+    // ==========================================================
+    function renderErrorBarChart() {
+      const metrics = ['relevance', 'accuracy', 'completeness', 'groundedness'];
+      const stats = metrics.map(m => {
+        const values = getColumnValues(m);
+        if (values.length === 0) return { mean: 0, sd: 0, n: 0 };
+        return { mean: average(values), sd: stdDev(values), n: values.length };
+      });
+
+      if (stats.every(s => s.mean === 0)) {
+        setFigureCaption('captionErrorBar', 'Figure 3', 'Metrics Comparison', 'ไม่พบข้อมูล metrics');
+        return;
+      }
+
+      const labels = ['Relevance', 'Accuracy', 'Completeness', 'Groundedness'];
+      const means = stats.map(s => s.mean);
+      const errors = stats.map(s => s.sd);
+
+      const ctx = document.getElementById('chartErrorBar').getContext('2d');
+      chartInstances.errorBar = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Mean Score',
+            data: means,
+            backgroundColor: RESEARCH_COLORS.primary,
+            borderColor: RESEARCH_COLORS.primary,
+            borderWidth: 1,
+            borderSkipped: false,
+            barPercentage: 0.55
+          }]
+        },
+        options: {
+          ...researchChartOptions(),
+          scales: {
+            x: { ...researchAxisOptions('Evaluation Metric'), grid: { display: false } },
+            y: {
+              ...researchAxisOptions('Mean Score (± SD)', false),
+              min: 0, max: 5,
+              ticks: { ...researchAxisOptions('').ticks, stepSize: 1 }
+            }
+          },
+          plugins: {
+            ...researchChartOptions().plugins,
+            legend: { display: false },
+            tooltip: {
+              ...researchChartOptions().plugins.tooltip,
+              callbacks: {
+                label: (ctx) => {
+                  const i = ctx.dataIndex;
+                  return [
+                    `Mean: ${stats[i].mean.toFixed(2)}`,
+                    `SD: ±${stats[i].sd.toFixed(2)}`,
+                    `n = ${stats[i].n}`
+                  ];
+                }
+              }
+            }
+          }
+        },
+        plugins: [{
+          id: 'errorBars',
+          afterDatasetsDraw: (chart) => {
+            const { ctx, scales: { x, y } } = chart;
+            const meta = chart.getDatasetMeta(0);
+            ctx.save();
+            ctx.strokeStyle = RESEARCH_COLORS.primary;
+            ctx.lineWidth = 1.8;
+            meta.data.forEach((bar, i) => {
+              const cx = bar.x;
+              const top = y.getPixelForValue(Math.min(5, means[i] + errors[i]));
+              const bot = y.getPixelForValue(Math.max(0, means[i] - errors[i]));
+              // vertical line
+              ctx.beginPath();
+              ctx.moveTo(cx, top);
+              ctx.lineTo(cx, bot);
+              ctx.stroke();
+              // caps
+              ctx.beginPath();
+              ctx.moveTo(cx - 8, top); ctx.lineTo(cx + 8, top);
+              ctx.moveTo(cx - 8, bot); ctx.lineTo(cx + 8, bot);
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+        }]
+      });
+
+      setFigureCaption(
+        'captionErrorBar',
+        'Figure 3',
+        'Mean scores across four evaluation dimensions. Error bars represent ± 1 standard deviation. Higher values indicate better LLM performance on the respective dimension.',
+        statBlock(
+          metrics.map((m, i) => [m.charAt(0).toUpperCase() + m.slice(1), `${stats[i].mean.toFixed(2)} ± ${stats[i].sd.toFixed(2)}`])
+        )
+      );
+    }
+
+    // ==========================================================
+    // Caption helpers
+    // ==========================================================
+    function setFigureCaption(captionId, label, description, statHtml = '') {
+      const html = `
+        <span class="fig-label">${label}.</span>
+        <span class="th-text">${description}</span>
+        ${statHtml ? `<br>${statHtml}` : ''}
+      `;
+      const el = document.getElementById(captionId);
+      if (el) el.innerHTML = html;
+    }
+
+    function statBlock(pairs) {
+      const items = pairs.map(([k, v]) =>
+        `<strong>${k}</strong> = ${v}`
+      ).join('<span class="stat-sep">|</span>');
+      return `<div class="stat-block">${items}</div>`;
+    }
+
+    // ==========================================================
+    // Status
+    // ==========================================================
+    function setStatus(type, text, count = null) {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      const total = document.getElementById('totalRecords');
+      const totalCols = document.getElementById('totalColumns');
+      const updated = document.getElementById('lastUpdated');
+
+      dot.className = `status-dot ${type === 'error' ? 'error' : type === 'loading' ? 'loading' : ''}`;
+      txt.textContent = text;
+      if (count !== null) total.textContent = count;
+      totalCols.textContent = allHeaders.length || '—';
+      updated.textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // ==========================================================
+    // Main Loader
+    // ==========================================================
+    async function loadData() {
+      setStatus('loading', 'กำลังโหลด...');
+      document.getElementById('refreshIcon').textContent = '⏳';
+      document.getElementById('dataContainer').innerHTML = `
+        <div class="state">
+          <div class="state-icon">⏳</div>
+          <p class="state-title th-text">กำลังเชื่อมต่อ Google Sheet</p>
+          <p class="state-desc th-text">โปรดรอสักครู่...</p>
+        </div>
+      `;
+
+      try {
+        const url = getSheetCsvUrl();
+        console.log('Fetching:', url);
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status} — ${response.statusText}`);
+
+        const csv = await response.text();
+        const { headers, data } = parseCSV(csv);
+
+        console.log('Headers:', headers);
+        console.log('Total rows:', data.length);
+
+        allHeaders = headers;
+        allData = data;
+        visibleColumns = orderColumns(headers);
+
+        renderColumnsList();
+        renderTable();
+        renderAllCharts();
+        setStatus('ok', 'เชื่อมต่อสำเร็จ', data.length);
+        document.getElementById('refreshIcon').textContent = '🔄';
+
+      } catch (err) {
+        console.error('Error:', err);
+        setStatus('error', 'เกิดข้อผิดพลาด');
+        document.getElementById('refreshIcon').textContent = '🔄';
+        document.getElementById('dataContainer').innerHTML = `
+          <div class="state-error">
+            <div class="state-icon">⚠️</div>
+            <p class="state-title">เชื่อมต่อ Google Sheet ไม่สำเร็จ</p>
+            <p class="state-desc th-text" style="margin-bottom: 12px;">
+              <code>${err.message}</code>
+            </p>
+            <p class="state-desc th-text">
+              <strong>ตรวจสอบ:</strong><br>
+              1. เปิด HTML ผ่าน <code>python -m http.server 8000</code> (ไม่ใช่ file://)<br>
+              2. ตั้ง Sheet permission "Anyone with the link" → Viewer<br>
+              3. SHEET_NAME = "<code>${SHEET_NAME}</code>" ต้องตรงกับ tab ใน Sheet
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    // Auto load on page open
+    loadData();
+  </script>
+</body>
+</html>

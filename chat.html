@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KASPA สหายร้านยา — ผู้ช่วย HR</title>
+
+  <!-- Security: Content Security Policy (n8n chat widget loaded from jsdelivr) -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
+    style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com;
+    font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net;
+    img-src 'self' data: blob:;
+    connect-src 'self' http://localhost:5678 https://*.n8n.cloud;
+    frame-ancestors 'none';
+    base-uri 'self';
+  ">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <link
+    href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  />
+
+  <style>
+    /* ============= KASPA Brand Palette ============= */
+    :root {
+      /* Brand colors from KASPA สหายร้านยา */
+      --kaspa-teal:        #1F6B5F;   /* เขียวเทียลเข้ม (logo, headings) */
+      --kaspa-teal-dark:   #155049;   /* เข้มขึ้นสำหรับ hover */
+      --kaspa-teal-light:  #4A9387;   /* อ่อน */
+      --kaspa-gold:        #C89968;   /* ทอง (accent, ribbon) */
+      --kaspa-gold-light:  #E5C896;   /* ทองอ่อน */
+      --kaspa-mint:        #E8F0EB;   /* พื้นหลังหลัก */
+      --kaspa-mint-light:  #F0F5F0;   /* พื้นหลังอ่อน */
+      --kaspa-cream:       #FAF8F2;   /* ครีม */
+      --kaspa-text:        #2C3E3A;   /* ข้อความหลัก */
+      --kaspa-text-soft:   #5A6B66;   /* ข้อความรอง */
+      --kaspa-medical-red: #E74C3C;   /* สีแดงกาชาดสำหรับ icon การแพทย์ */
+
+      /* n8n chat CSS variables override */
+      --chat--color-primary:             var(--kaspa-teal);
+      --chat--color-primary-shade-50:    #186159;
+      --chat--color-primary-shade-100:   var(--kaspa-teal-dark);
+      --chat--color-secondary:           var(--kaspa-gold);
+      --chat--color-white:               #ffffff;
+      --chat--color-light:               var(--kaspa-mint);
+      --chat--color-light-shade-50:      #D5E2DA;
+      --chat--color-light-shade-100:     #C0D2C8;
+      --chat--color-medium:              #A8BDB3;
+      --chat--color-dark:                var(--kaspa-text);
+      --chat--color-disabled:            #8B9994;
+      --chat--color-typing:              var(--kaspa-text-soft);
+
+      --chat--spacing:         12px;
+      --chat--border-radius:   14px;
+      --chat--transition-duration: 0.15s;
+
+      --chat--window--width:   100%;
+      --chat--window--height:  100%;
+
+      --chat--header--background: var(--kaspa-teal);
+      --chat--header--color:      #ffffff;
+      --chat--header--padding:    20px;
+
+      --chat--message--font-size:        1rem;
+      --chat--message--padding:          12px 16px;
+      --chat--message--border-radius:    14px;
+      --chat--message-line-height:       1.6;
+      --chat--message--bot--background:  var(--kaspa-mint-light);
+      --chat--message--bot--color:       var(--kaspa-text);
+      --chat--message--user--background: var(--kaspa-teal);
+      --chat--message--user--color:      #ffffff;
+
+      --chat--toggle--background:        var(--kaspa-teal);
+      --chat--toggle--hover--background: var(--kaspa-teal-dark);
+      --chat--toggle--color:             #ffffff;
+      --chat--toggle--size:              64px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Sarabun', 'TH Sarabun New', -apple-system, sans-serif;
+      color: var(--kaspa-text);
+      background:
+        radial-gradient(circle at 15% 20%, rgba(31, 107, 95, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(200, 153, 104, 0.06) 0%, transparent 40%),
+        linear-gradient(135deg, var(--kaspa-mint) 0%, var(--kaspa-cream) 100%);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ============= Decorative plus pattern (เครื่องหมายบวก background) ============= */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 10% 10%, var(--kaspa-teal) 1.5px, transparent 1.5px),
+        radial-gradient(circle at 90% 30%, var(--kaspa-gold) 2px, transparent 2px),
+        radial-gradient(circle at 50% 70%, var(--kaspa-teal-light) 1px, transparent 1px),
+        radial-gradient(circle at 20% 90%, var(--kaspa-gold-light) 1.5px, transparent 1.5px);
+      background-size: 200px 200px, 250px 250px, 150px 150px, 180px 180px;
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Plus signs decorative element */
+    .plus-decoration {
+      position: fixed;
+      color: var(--kaspa-teal);
+      opacity: 0.07;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 0;
+      user-select: none;
+    }
+    .plus-1 { top: 8%;  left: 5%;  font-size: 80px; transform: rotate(-15deg); }
+    .plus-2 { top: 25%; right: 8%; font-size: 60px; color: var(--kaspa-gold); transform: rotate(12deg); }
+    .plus-3 { bottom: 15%; left: 10%; font-size: 70px; transform: rotate(8deg); }
+    .plus-4 { bottom: 30%; right: 15%; font-size: 50px; color: var(--kaspa-gold); transform: rotate(-20deg); }
+    .plus-5 { top: 60%; left: 50%; font-size: 40px; opacity: 0.05; }
+
+    .page-wrapper {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ============= Header / Brand Banner ============= */
+    .top-banner {
+      background:
+        linear-gradient(135deg,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(250, 248, 242, 0.95) 100%);
+      border-radius: 20px;
+      padding: 28px 36px;
+      margin-bottom: 16px;
+      box-shadow:
+        0 4px 20px rgba(31, 107, 95, 0.08),
+        0 1px 3px rgba(0, 0, 0, 0.05);
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(31, 107, 95, 0.08);
+    }
+
+    /* Gold ribbon accent (mimicking the ribbon in the brand image) */
+    .top-banner::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg,
+        transparent 0%,
+        var(--kaspa-gold) 30%,
+        var(--kaspa-gold-light) 50%,
+        var(--kaspa-gold) 70%,
+        transparent 100%);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 6px;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      background: var(--kaspa-teal);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 24px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(31, 107, 95, 0.25);
+      position: relative;
+    }
+
+    .brand-logo::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: var(--kaspa-gold);
+      border-radius: 50%;
+      bottom: -3px;
+      right: -3px;
+      box-shadow: 0 2px 6px rgba(200, 153, 104, 0.4);
+    }
+
+    .brand-name {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--kaspa-teal);
+      letter-spacing: 0.5px;
+      line-height: 1;
+    }
+
+    .brand-name-th {
+      font-size: 22px;
+      color: var(--kaspa-teal);
+      font-weight: 600;
+      margin-left: 2px;
+    }
+
+    .tagline {
+      font-size: 15px;
+      color: var(--kaspa-text-soft);
+      margin: 8px 0 14px;
+      font-style: italic;
+    }
+
+    .tagline::before, .tagline::after {
+      content: "✦";
+      color: var(--kaspa-gold);
+      margin: 0 8px;
+      font-size: 12px;
+    }
+
+    .doc-ref {
+      display: inline-block;
+      font-size: 12px;
+      color: var(--kaspa-text-soft);
+      background: var(--kaspa-mint);
+      padding: 4px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(31, 107, 95, 0.12);
+    }
+
+    /* ============= Feature Pills (4 ค่านิยม) ============= */
+    .feature-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(31, 107, 95, 0.1);
+    }
+
+    .pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px 6px;
+      gap: 4px;
+    }
+
+    .pill-icon {
+      font-size: 22px;
+      margin-bottom: 2px;
+    }
+
+    .pill-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--kaspa-teal);
+    }
+
+    .pill-sub {
+      font-size: 11px;
+      color: var(--kaspa-text-soft);
+      text-align: center;
+    }
+
+    /* ============= Quick Prompt Buttons ============= */
+    .quick-prompts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .quick-prompts button {
+      background: white;
+      border: 1.5px solid var(--kaspa-mint);
+      color: var(--kaspa-teal);
+      padding: 8px 16px;
+      border-radius: 22px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.25s ease;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .quick-prompts button:hover {
+      background: var(--kaspa-teal);
+      color: white;
+      border-color: var(--kaspa-teal);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(31, 107, 95, 0.2);
+    }
+
+    /* ============= Chat Container ============= */
+    .chat-container {
+      flex: 1;
+      background: white;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow:
+        0 4px 30px rgba(31, 107, 95, 0.08),
+        0 1px 3px rgba(0, 0, 0, 0.05);
+      min-height: 580px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(31, 107, 95, 0.06);
+      position: relative;
+    }
+
+    /* Top accent bar */
+    .chat-container::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg,
+        var(--kaspa-teal) 0%,
+        var(--kaspa-gold) 50%,
+        var(--kaspa-teal) 100%);
+      z-index: 10;
+    }
+
+    #n8n-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    /* ============= Footer Note ============= */
+    .footer-note {
+      text-align: center;
+      padding: 14px;
+      font-size: 12px;
+      color: var(--kaspa-text-soft);
+      margin-top: 16px;
+      line-height: 1.6;
+    }
+
+    .footer-note .powered {
+      color: var(--kaspa-teal);
+      font-weight: 600;
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* Status indicator */
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      background: #22c55e;
+      border-radius: 50%;
+      margin-right: 6px;
+      animation: pulse 2s infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
+      50%      { opacity: 0.7; box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
+    }
+
+    /* ============= Mobile responsive ============= */
+    @media (max-width: 700px) {
+      .page-wrapper { padding: 12px 8px; }
+      .top-banner { padding: 20px 18px; border-radius: 16px; }
+      .brand-name { font-size: 26px; }
+      .brand-name-th { font-size: 18px; }
+      .brand-row { flex-direction: column; gap: 8px; }
+      .brand-logo { width: 44px; height: 44px; font-size: 20px; }
+      .feature-pills { grid-template-columns: repeat(2, 1fr); }
+      .pill-title { font-size: 12px; }
+      .pill-sub { font-size: 10px; }
+      .quick-prompts button { font-size: 12px; padding: 6px 12px; }
+      .plus-decoration { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- พื้นหลังลายกากบาทแบบในภาพ brand -->
+  <div class="plus-decoration plus-1">+</div>
+  <div class="plus-decoration plus-2">+</div>
+  <div class="plus-decoration plus-3">+</div>
+  <div class="plus-decoration plus-4">+</div>
+  <div class="plus-decoration plus-5">+</div>
+
+  <div class="page-wrapper">
+
+    <!-- ============= Brand Header ============= -->
+    <div class="top-banner">
+      <div class="brand-row">
+        <div class="brand-logo">K</div>
+        <div>
+          <div class="brand-name">KASPA</div>
+          <div class="brand-name-th">สหายร้านยา</div>
+        </div>
+      </div>
+
+      <div class="tagline">
+        มิตรภาพเคียงคู่ร้านยาไทย ยินดีให้บริการด้วยใจ
+      </div>
+
+      <div class="doc-ref">
+        <span class="status-dot"></span>
+        AI ผู้ช่วย HR | อ้างอิงคู่มือพนักงาน SD-HR-01 Rev05
+      </div>
+
+      <!-- ============= 4 ค่านิยม (จากภาพ brand) ============= -->
+      <div class="feature-pills">
+        <div class="pill">
+          <div class="pill-icon">🛡️</div>
+          <div class="pill-title">เชื่อมั่น</div>
+          <div class="pill-sub">ในคุณภาพ</div>
+        </div>
+        <div class="pill">
+          <div class="pill-icon">🤝</div>
+          <div class="pill-title">เคียงข้าง</div>
+          <div class="pill-sub">พนักงานทุกคน</div>
+        </div>
+        <div class="pill">
+          <div class="pill-icon">⚡</div>
+          <div class="pill-title">รวดเร็ว</div>
+          <div class="pill-sub">ทันใจ ใส่ใจบริการ</div>
+        </div>
+        <div class="pill">
+          <div class="pill-icon">💚</div>
+          <div class="pill-title">บริการด้วยใจ</div>
+          <div class="pill-sub">เหมือนคนในครอบครัว</div>
+        </div>
+      </div>
+
+      <!-- ============= คำถามแนะนำ ============= -->
+      <div class="quick-prompts">
+        <button onclick="askQuestion('สวัสดิการของบริษัทมีอะไรบ้าง')">💼 สวัสดิการ</button>
+        <button onclick="askQuestion('การลาทุกประเภทมีอะไรบ้าง')">📅 ประเภทการลา</button>
+        <button onclick="askQuestion('ฉันลาบวชได้กี่วัน')">🙏 ลาบวช</button>
+        <button onclick="askQuestion('เกษียณอายุที่เท่าไรและได้รับอะไรบ้าง')">🎓 เกษียณอายุ</button>
+        <button onclick="askQuestion('เวลาทำงานปกติกี่โมง')">⏰ เวลาทำงาน</button>
+      </div>
+    </div>
+
+    <!-- ============= กล่อง Chat ============= -->
+    <div class="chat-container">
+      <div id="n8n-chat"></div>
+    </div>
+
+    <!-- ============= Footer ============= -->
+    <div class="footer-note">
+      ⚠️ คำตอบเป็น AI-generated โปรดยืนยันกับฝ่ายทรัพยากรบุคคลก่อนตัดสินใจ
+      <span class="powered">
+        Powered by KASPA × n8n × Supabase × OpenAI
+      </span>
+    </div>
+
+  </div>
+
+  <script type="module">
+    import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+
+    // ==========================================================
+    // ⚙️ CONFIG — เปลี่ยน URL ถ้า n8n รันที่อื่น
+    // ==========================================================
+    const N8N_WEBHOOK_URL = 'http://localhost:5678/webhook/902dfc1e-1e28-4911-8564-4fd9bcfdf070/chat';
+
+    createChat({
+      webhookUrl: N8N_WEBHOOK_URL,
+      mode: 'fullscreen',
+      target: '#n8n-chat',
+      showWelcomeScreen: false,
+      loadPreviousSession: true,
+      enableStreaming: false,
+
+      initialMessages: [
+        'สวัสดีครับ 👋 ผมคือ KASPA สหายร้านยา\nผู้ช่วย AI สำหรับคู่มือพนักงาน บริษัทแคสป้า ฟาร์มาซูติคอล\n\nถามผมได้เลยเกี่ยวกับ:\n💼 สวัสดิการของบริษัท\n📅 การลาทุกประเภท\n🛡️ ระเบียบวินัย\n🎓 การเกษียณอายุ\n⏰ เวลาทำงานและวันหยุด\n\nหรือเรื่องอื่นๆ เกี่ยวกับคู่มือพนักงาน SD-HR-01'
+      ],
+
+      i18n: {
+        en: {
+          title: 'KASPA สหายร้านยา',
+          subtitle: 'ผู้ช่วย AI สำหรับคู่มือพนักงาน',
+          footer: '',
+          getStarted: 'เริ่มการสนทนา',
+          inputPlaceholder: 'พิมพ์คำถาม HR ของคุณ... (เช่น "ลาป่วยได้กี่วัน")',
+          closeButtonTooltip: 'ปิด',
+        },
+      },
+      defaultLanguage: 'en',
+    });
+
+    // ============= Quick Prompts handler =============
+    window.askQuestion = function(question) {
+      const textarea = document.querySelector('#n8n-chat textarea');
+      if (textarea) {
+        const setter = Object.getOwnPropertyDescriptor(
+          window.HTMLTextAreaElement.prototype, 'value'
+        ).set;
+        setter.call(textarea, question);
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+
+        setTimeout(() => {
+          const submitBtn = document.querySelector('#n8n-chat button[type="submit"]') ||
+                            document.querySelector('#n8n-chat button.chat-input-send-button');
+          if (submitBtn) {
+            submitBtn.click();
+          } else {
+            textarea.dispatchEvent(new KeyboardEvent('keydown', {
+              key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true
+            }));
+          }
+        }, 100);
+      } else {
+        alert('Chat ยังโหลดไม่เสร็จ กรุณารอสักครู่แล้วลองอีกครั้ง');
+      }
+    };
+  </script>
+</body>
+</html>

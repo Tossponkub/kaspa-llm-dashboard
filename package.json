@@ -1,0 +1,29 @@
+{
+  "name": "kaspa-llm-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KASPA RAG Chatbot — LLM Evaluation Dashboard (Path A: reads Google Sheet via gviz)",
+  "homepage": "https://kaspapharmait.github.io/kaspa-llm-dashboard/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kaspapharmait/kaspa-llm-dashboard.git"
+  },
+  "license": "MIT",
+  "scripts": {
+    "serve": "python3 -m http.server 8000 || python -m http.server 8000",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "test:report": "playwright show-report",
+    "generate-sri": "bash scripts/generate-sri.sh",
+    "lint:html": "html-validate ./*.html",
+    "audit:security": "echo 'Manual: open browser DevTools > Network > Check CSP violations'"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.45.0",
+    "html-validate": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
